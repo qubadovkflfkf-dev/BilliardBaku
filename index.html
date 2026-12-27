@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>8-Ball Pool Pro — Otaq &amp; Power</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    body {
+      background: radial-gradient(circle at top, #1e293b, #0b1324 55%, #050811);
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 8px;
+      gap: 8px;
+      overflow-x: hidden;
+    }
+    .topbar {
+      width: 100%;
+      max-width: 980px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 14px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .money { color: #4ade80; font-size: 13px; }
+    select, button, input {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      border-radius: 9px;
+      padding: 6px 9px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    input { width: 105px; text-transform: uppercase; cursor: text; }
+    button.primary { background: #2563eb; border-color: #60a5fa; }
+    button.accent { background: #7c3aed; border-color: #a78bfa; }
+    button.green { background: #16a34a; border-color: #4ade80; }
+
+    /* Power bar like screenshots */
+    .power-panel {
+      width: 100%;
+      max-width: 560px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 2px solid #334155;
+      border-radius: 14px;
+      padding: 7px 12px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+    }
+    .power-label { font-size: 11px; font-weight: 800; color: #facc15; white-space: nowrap; }
+    .power-track {
+      position: relative;
+      flex: 1;
+      height: 22px;
+      border-radius: 8px;
+      background: linear-gradient(90deg, #facc15 0%, #f97316 48%, #dc2626 100%);
+      border: 2px solid #64748b;
+      overflow: hidden;
+      touch-action: none;
+      cursor: pointer;
+    }
+    .power-fill {
+      height: 100%;
+      width: 55%;
+      background: rgba(255, 255, 255, 0.22);
+      transition: width 0.05s linear;
+    }
+    .power-cue {
+      position: absolute;
+      top: 50%;
+      right: 6%;
+      transform: translateY(-50%);
+      width: 68px;
+      height: 8px;
+      border-radius: 4px;
+      background: linear-gradient(90deg, #f8fafc, #d97706);
+      box-shadow: 0 0 8px rgba(0,0,0,0.7);
+      pointer-events: none;
+    }
+
+    .arena {
+      width: 100%;
+      max-width: 980px;
+      display: grid;
+      grid-template-columns: 110px 1fr 110px;
+      gap: 8px;
+      align-items: stretch;
+    }
+    .side-card {
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 14px;
+      padding: 8px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .side-card.active { border-color: #38bdf8; box-shadow: 0 0 18px rgba(56, 189, 248, 0.25); }
+    .avatar {
+      width: 48px; height: 48px; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 900; font-size: 16px; border: 2px solid #facc15;
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+    }
+    .avatar.p2 { background: linear-gradient(135deg, #ef4444, #f97316); border-color: #fb923c; }
+    .pname { font-size: 12px; font-weight: 800; text-align: center; }
+    .slots { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; }
+    .slot {
+      width: 20px; height: 20px; border-radius: 50%;
+      background: #090d16; border: 1px solid #475569;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 9px; font-weight: 800; color: #0f172a;
+    }
+
+    .table-wrap {
+      width: 100%;
+      aspect-ratio: 1 / 1.48;
+      max-height: 74vh;
+      margin: 0 auto;
+      position: relative;
+      border-radius: 26px;
+      padding: 8px;
+      background: linear-gradient(160deg, rgba(255,255,255,0.16), rgba(15,23,42,0.9));
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.85);
+      touch-action: none;
+    }
+    canvas { width: 100%; height: 100%; display: block; border-radius: 20px; cursor: crosshair; }
+
+    .status {
+      width: 100%;
+      max-width: 980px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: rgba(15, 23, 42, 0.82);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 12px;
+      padding: 7px 12px;
+      font-size: 12px;
+      color: #facc15;
+      font-weight: 700;
+    }
+
+    /* Modal */
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.84);
+      display: none; align-items: center; justify-content: center; padding: 14px; z-index: 40;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      background: #0f172a; border: 1px solid #334155; border-radius: 18px;
+      width: 100%; max-width: 720px; max-height: 85vh; overflow-y: auto; padding: 16px;
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    .tabs button.active { background: #2563eb; border-color: #60a5fa; }
+    .grid { display: grid; gap: 9px; }
+    .card {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 10px 12px;
+    }
+    .card.active { border-color: #38bdf8; }
+    .swatch { width: 42px; height: 32px; border-radius: 8px; border: 2px solid rgba(255,255,255,0.35); flex-shrink: 0; }
+    .meta { font-size: 12px; color: #cbd5e1; margin-top: 2px; }
+    .progress-wrap { width: 150px; height: 7px; background: #0f172a; border-radius: 999px; overflow: hidden; margin-top: 4px; }
+    .progress-fill { height: 100%; background: #4ade80; }
+
+    .toast {
+      position: fixed; top: 72px; left: 50%; transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.96); border: 1px solid #4ade80; color: #4ade80;
+      padding: 8px 16px; border-radius: 999px; font-weight: 800; font-size: 13px;
+      opacity: 0; transition: opacity 0.25s; pointer-events: none; z-index: 50;
+    }
+    .toast.show { opacity: 1; }
+
+    @media (max-width: 760px) {
+      .arena { grid-template-columns: 1fr; }
+      .side-card { flex-direction: row; justify-content: space-around; }
+      .slots { grid-template-columns: repeat(7, 1fr); }
+      .table-wrap { max-height: 62vh; }
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="group">
+      <span class="money" id="moneyHud">$800</span>
+      <span id="onlineBadge" style="color:#38bdf8;">Lokal</span>
+    </div>
+    <div class="group">
+      <select id="modeSelect">
+        <option value="bot" selected>Bot</option>
+        <option value="local2p">2 Oyunçu</option>
+        <option value="online">Onlayn Otaq</option>
+      </select>
+      <select id="diffSelect">
+        <option value="easy">Asan</option>
+        <option value="medium" selected>Orta</option>
+        <option value="hard">Çətin</option>
+      </select>
+      <input id="roomCode" type="text" value="POOL88" maxlength="8" placeholder="Otaq kodu" style="display:none;" />
+      <button id="createRoomBtn" class="green" style="display:none;">Otaq Qur</button>
+      <button id="copyRoomBtn" style="display:none;">Kodu Kopyala</button>
+      <button id="soundBtn">Səs: Açıq</button>
+      <button id="shopBtn" class="primary">Mağaza</button>
+      <button id="missionsBtn" class="accent">Missiyalar</button>
+      <button id="restartBtn">Yeni Matç</button>
+    </div>
+  </div>
+
+  <div class="power-panel">
+    <span class="power-label" id="powerLabel">GÜC: 55%</span>
+    <div class="power-track" id="powerTrack" title="Vuruş gücünü seç">
+      <div class="power-fill" id="powerFill"></div>
+      <div class="power-cue" id="powerCue"></div>
+    </div>
+    <button id="shootBtn" class="green">Vur</button>
+  </div>
+
+  <div class="arena">
+    <div class="side-card active" id="p1Card">
+      <div class="avatar">SƏN</div>
+      <div class="pname" id="p1Name">Oyunçu 1</div>
+      <div class="slots" id="p1Slots"></div>
+    </div>
+
+    <div class="table-wrap">
+      <canvas id="pool" width="540" height="800"></canvas>
+    </div>
+
+    <div class="side-card" id="p2Card">
+      <div class="avatar p2">BOT</div>
+      <div class="pname" id="p2Name">Bot (Orta)</div>
+      <div class="slots" id="p2Slots"></div>
+    </div>
+  </div>
+
+  <div class="status">
+    <span id="statusMsg">Ağ topun ətrafında sürüşdürüb nişan al, güc çubuğunu ayarla və vur.</span>
+    <span id="loadoutHud">Masa: Kral Göy-Bəzək | Çubuq: Ağcaqayın</span>
+  </div>
+
+  <div class="toast" id="toast">+250$</div>
+
+  <div class="modal-bg" id="modalBg">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="modalTitle">Mağaza</h3>
+        <button id="closeModal">Bağla</button>
+      </div>
+      <div class="tabs" id="shopTabs">
+        <button class="active" data-tab="tables">Masalar (8)</button>
+        <button data-tab="cues">Çubuqlar (10)</button>
+      </div>
+      <div class="grid" id="modalContent"></div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script>
+    const canvas = document.getElementById("pool");
+    const ctx = canvas.getContext("2d");
+    const W = canvas.width, H = canvas.height;
+    const BORDER = 44, BALL_R = 13.2, POCKET_R = 26.5, FRICTION_60 = 0.9892;
+
+    // Vertical table pockets (6 pockets)
+    const pockets = [
+      { x: BORDER + 2, y: BORDER + 2 },
+      { x: W - BORDER - 2, y: BORDER + 2 },
+      { x: BORDER - 6, y: H / 2 },
+      { x: W - BORDER + 6, y: H / 2 },
+      { x: BORDER + 2, y: H - BORDER - 2 },
+      { x: W - BORDER - 2, y: H - BORDER - 2 }
+    ];
+
+    const TABLES = [
+      { id: "aqua_wood", name: "Kral Göy-Bəzək", price: 0, rail: "#7f1d1d", feltA: "#38bdf8", feltB: "#0369a1", trim: "#f59e0b" },
+      { id: "ruby_ornate", name: "Yağut Qırmızı", price: 400, rail: "#450a0a", feltA: "#dc2626", feltB: "#7f1d1d", trim: "#e2e8f0" },
+      { id: "emerald_art", name: "Zümrüd Naxışlı", price: 850, rail: "#92400e", feltA: "#22c55e", feltB: "#14532d", trim: "#fde047" },
+      { id: "royal_blue", name: "Safir Pro", price: 1300, rail: "#1e3a8a", feltA: "#3b82f6", feltB: "#172554", trim: "#93c5fd" },
+      { id: "violet_neon", name: "Bənövşəyi Neon", price: 1800, rail: "#2e1065", feltA: "#a855f7", feltB: "#3b0764", trim: "#f0abfc" },
+      { id: "gold_lux", name: "Qızıl Lüks", price: 2400, rail: "#78350f", feltA: "#eab308", feltB: "#713f12", trim: "#fef08a" },
+      { id: "turquoise", name: "Firuzə Dalğa", price: 3000, rail: "#134e4a", feltA: "#14b8a6", feltB: "#042f2e", trim: "#5eead4" },
+      { id: "carbon_pro", name: "Tünd Karbon", price: 3800, rail: "#090d16", feltA: "#475569", feltB: "#0f172a", trim: "#38bdf8" }
+    ];
+
+    const CUES = [
+      { id: "maple", name: "Ağcaqayın", price: 0, color: "#d97706", power: 1.00, aimRange: 420 },
+      { id: "mahogany", name: "Qırmızı Ağac", price: 300, color: "#991b1b", power: 1.06, aimRange: 460 },
+      { id: "royal_gold", name: "Saray Qızılı", price: 650, color: "#eab308", power: 1.12, aimRange: 500 },
+      { id: "neon_cyan", name: "Neon Mavi", price: 1050, color: "#06b6d4", power: 1.17, aimRange: 540 },
+      { id: "emerald", name: "Zümrüd", price: 1450, color: "#10b981", power: 1.22, aimRange: 580 },
+      { id: "crimson", name: "Alov", price: 1900, color: "#f97316", power: 1.27, aimRange: 620 },
+      { id: "amethyst", name: "Ametist", price: 2400, color: "#a855f7", power: 1.32, aimRange: 660 },
+      { id: "rose", name: "Çəhrayı Lazer", price: 2950, color: "#ec4899", power: 1.37, aimRange: 700 },
+      { id: "obsidian", name: "Obsidian", price: 3550, color: "#334155", power: 1.42, aimRange: 740 },
+      { id: "diamond", name: "Diamond Pro", price: 4200, color: "#f8fafc", power: 1.48, aimRange: 800 }
+    ];
+
+    const BALL_COLORS = [
+      "#facc15", "#2563eb", "#ef4444", "#7e22ce",
+      "#f97316", "#16a34a", "#991b1b", "#09090b",
+      "#facc15", "#2563eb", "#ef4444", "#7e22ce",
+      "#f97316", "#16a34a", "#991b1b"
+    ];
+
+    const DIFF = {
+      easy:   { label: "Asan",  reward: 220, noise: 0.22, power: 0.76 },
+      medium: { label: "Orta",  reward: 380, noise: 0.09, power: 0.90 },
+      hard:   { label: "Çətin", reward: 600, noise: 0.025, power: 1.04 }
+    };
+
+    // Audio
+    let soundOn = true, audioCtx = null;
+    function playSfx(type, intensity = 1) {
+      if (!soundOn) return;
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const now = audioCtx.currentTime;
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      if (type === "ball") {
+        o.type = "triangle";
+        o.frequency.setValueAtTime(900 + Math.random() * 250, now);
+        o.frequency.exponentialRampToValueAtTime(180, now + 0.06);
+        g.gain.setValueAtTime(Math.min(0.18, 0.05 + intensity * 0.01), now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+        o.connect(g); g.connect(audioCtx.destination); o.start(now); o.stop(now + 0.07);
+      } else if (type === "rail") {
+        o.type = "sine";
+        o.frequency.setValueAtTime(240, now);
+        o.frequency.exponentialRampToValueAtTime(80, now + 0.08);
+        g.gain.setValueAtTime(0.11, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+        o.connect(g); g.connect(audioCtx.destination); o.start(now); o.stop(now + 0.09);
+      } else if (type === "pocket") {
+        o.type = "sine";
+        o.frequency.setValueAtTime(340, now);
+        o.frequency.exponentialRampToValueAtTime(110, now + 0.18);
+        g.gain.setValueAtTime(0.16, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+        o.connect(g); g.connect(audioCtx.destination); o.start(now); o.stop(now + 0.2);
+      }
+    }
+
+    // Storage
+    let money = Number(localStorage.getItem("bpp3_money") || 800);
+    let ownedTables = JSON.parse(localStorage.getItem("bpp3_tables") || '["aqua_wood"]');
+    let ownedCues = JSON.parse(localStorage.getItem("bpp3_cues") || '["maple"]');
+    let selTable = localStorage.getItem("bpp3_table") || "aqua_wood";
+    let selCue = localStorage.getItem("bpp3_cue") || "maple";
+    let missions = JSON.parse(localStorage.getItem("bpp3_missions") || "null") || [
+      { id: "wins", title: "3 matç qazan", target: 3, progress: 0, reward: 500, claimed: false },
+      { id: "pots", title: "25 top sal", target: 25, progress: 0, reward: 450, claimed: false },
+      { id: "hardWin", title: "Çətin botu məğlub et", target: 1, progress: 0, reward: 700, claimed: false }
+    ];
+
+    function save() {
+      localStorage.setItem("bpp3_money", String(money));
+      localStorage.setItem("bpp3_tables", JSON.stringify(ownedTables));
+      localStorage.setItem("bpp3_cues", JSON.stringify(ownedCues));
+      localStorage.setItem("bpp3_table", selTable);
+      localStorage.setItem("bpp3_cue", selCue);
+      localStorage.setItem("bpp3_missions", JSON.stringify(missions));
+    }
+
+    const getTable = () => TABLES.find(t => t.id === selTable) || TABLES[0];
+    const getCue = () => CUES.find(c => c.id === selCue) || CUES[0];
+
+    // Toast
+    const toastEl = document.getElementById("toast");
+    let toastTimer = null;
+    function toast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 1500);
+    }
+
+    // Power bar
+    let powerRatio = 0.55;
+    const powerTrack = document.getElementById("powerTrack");
+    const powerFill = document.getElementById("powerFill");
+    const powerLabel = document.getElementById("powerLabel");
+    let powerDrag = false;
+    function setPowerFromClientX(clientX) {
+      const r = powerTrack.getBoundingClientRect();
+      powerRatio = Math.max(0.08, Math.min(1, (clientX - r.left) / r.width));
+      powerFill.style.width = (powerRatio * 100) + "%";
+      powerLabel.textContent = `GÜC: ${Math.round(powerRatio * 100)}%`;
+    }
+    powerTrack.addEventListener("pointerdown", e => { powerDrag = true; setPowerFromClientX(e.clientX); powerTrack.setPointerCapture(e.pointerId); });
+    powerTrack.addEventListener("pointermove", e => { if (powerDrag) setPowerFromClientX(e.clientX); });
+    powerTrack.addEventListener("pointerup", () => powerDrag = false);
+
+    // Online sync (BroadcastChannel + PeerJS WebRTC)
+    const roomInput = document.getElementById("roomCode");
+    const onlineBadge = document.getElementById("onlineBadge");
+    let mode = "bot", bc = null, peer = null, conn = null, isHost = true;
+
+    function normCode(v) { return (v || "POOL88").replace(/[^A-Z0-9]/gi, "").toUpperCase().slice(0, 8) || "POOL88"; }
+
+    function sendOnline(payload) {
+      if (mode !== "online") return;
+      if (bc) bc.postMessage(payload);
+      if (conn && conn.open) conn.send(payload);
+    }
+
+    function setupOnline(asHost) {
+      const code = normCode(roomInput.value);
+      roomInput.value = code;
+      isHost = asHost;
+      if (bc) bc.close();
+      bc = new BroadcastChannel("pool8_bc_" + code);
+      bc.onmessage = e => handleRemoteMsg(e.data);
+
+      if (peer) { peer.destroy(); peer = null; }
+      if (typeof Peer !== "undefined") {
+        const peerId = asHost ? "baku8-host-" + code : undefined;
+        peer = new Peer(peerId);
+        peer.on("open", () => {
+          if (asHost) {
+            onlineBadge.textContent = "Otaq: " + code;
+            peer.on("connection", c => {
+              conn = c;
+              conn.on("data", handleRemoteMsg);
+              toast("Rəqib otağa qoşuldu!");
+            });
+          } else {
+            conn = peer.connect("baku8-host-" + code);
+            conn.on("open", () => { onlineBadge.textContent = "Qoşuldu: " + code; toast("Otağa qoşuldun!"); });
+            conn.on("data", handleRemoteMsg);
+          }
+        });
+        peer.on("error", () => { onlineBadge.textContent = "Lokal Otaq: " + code; });
+      } else {
+        onlineBadge.textContent = "Lokal Otaq: " + code;
+      }
+    }
+
+    function handleRemoteMsg(data) {
+      if (!data || mode !== "online") return;
+      if (data.type === "shot") {
+        const cue = cueBall();
+        if (!cue) return;
+        cue.vx = data.vx; cue.vy = data.vy;
+        beginShot();
+      } else if (data.type === "reset") {
+        rackBalls(false);
+      }
+    }
+
+    // Game state
+    let balls = [], turn = "p1", p1Suit = null, p2Suit = null;
+    let matchOver = false, shotInProgress = false, pottedShot = [], cuePocketed = false;
+    let botTimer = null, particles = [];
+    let aimAngle = -Math.PI / 2, isAiming = false;
+
+    const cueBall = () => balls.find(b => b.id === 0);
+
+    function buildSlots() {
+      ["p1Slots", "p2Slots"].forEach(id => {
+        const el = document.getElementById(id);
+        el.innerHTML = "";
+        for (let i = 0; i < 7; i++) {
+          const d = document.createElement("div");
+          d.className = "slot";
+          el.appendChild(d);
+        }
+      });
+    }
+    buildSlots();
+
+    function refreshSlots() {
+      const p1Potted = balls.filter(b => b.pocketed && b.id !== 0 && b.id !== 8 && (p1Suit ? (p1Suit === "solid" ? b.id <= 7 : b.id >= 9) : false));
+      const p2Potted = balls.filter(b => b.pocketed && b.id !== 0 && b.id !== 8 && (p2Suit ? (p2Suit === "solid" ? b.id <= 7 : b.id >= 9) : false));
+      const fill = (id, list) => {
+        const slots = document.getElementById(id).children;
+        for (let i = 0; i < slots.length; i++) {
+          const b = list[i];
+          slots[i].style.background = b ? b.color : "#090d16";
+          slots[i].style.color = b ? "#fff" : "#0f172a";
+          slots[i].textContent = b ? b.id : "";
+        }
+      };
+      fill("p1Slots", p1Potted);
+      fill("p2Slots", p2Potted);
+      document.getElementById("p1Card").classList.toggle("active", turn === "p1");
+      document.getElementById("p2Card").classList.toggle("active", turn === "p2");
+    }
+
+    function rackBalls(broadcast = true) {
+      clearTimeout(botTimer);
+      balls = []; particles = [];
+      turn = "p1"; p1Suit = null; p2Suit = null;
+      matchOver = false; shotInProgress = false; pottedShot = []; cuePocketed = false;
+      aimAngle = -Math.PI / 2;
+
+      balls.push({ id: 0, x: W / 2, y: H * 0.75, vx: 0, vy: 0, pocketed: false });
+
+      const startX = W / 2, startY = H * 0.30;
+      let idx = 1;
+      for (let r = 0; r < 5; r++) {
+        for (let c = 0; c <= r; c++) {
+          const x = startX + (c - r / 2) * (BALL_R * 2.06);
+          const y = startY - r * (BALL_R * 2.02 * Math.cos(Math.PI / 6));
+          balls.push({ id: idx, x, y, vx: 0, vy: 0, color: BALL_COLORS[idx - 1], stripe: idx > 8, pocketed: false });
+          idx++;
+        }
+      }
+      if (broadcast) sendOnline({ type: "reset" });
+      updateUI("Yeni matç! Nişan al və vur.");
+    }
+
+    function updateUI(msg) {
+      document.getElementById("moneyHud").textContent = "$" + money;
+      const diffLabel = DIFF[document.getElementById("diffSelect").value].label;
+      document.getElementById("p2Name").textContent = mode === "bot" ? `Bot (${diffLabel})` : mode === "online" ? "Onlayn Rəqib" : "Oyunçu 2";
+      document.getElementById("loadoutHud").textContent = `Masa: ${getTable().name} | Çubuq: ${getCue().name}`;
+      if (msg) document.getElementById("statusMsg").textContent = msg;
+      refreshSlots();
+    }
+
+    const ballsMoving = () => balls.some(b => !b.pocketed && Math.hypot(b.vx, b.vy) > 0.08);
+    const canShoot = () => !matchOver && !ballsMoving() && (mode !== "bot" || turn === "p1");
+
+    function getCanvasPos(e) {
+      const r = canvas.getBoundingClientRect();
+      return { x: (e.clientX - r.left) * (W / r.width), y: (e.clientY - r.top) * (H / r.height) };
+    }
+
+    canvas.addEventListener("pointerdown", e => {
+      if (!canShoot()) return;
+      isAiming = true;
+      canvas.setPointerCapture(e.pointerId);
+      const p = getCanvasPos(e), cue = cueBall();
+      if (cue) aimAngle = Math.atan2(p.y - cue.y, p.x - cue.x);
+    });
+    canvas.addEventListener("pointermove", e => {
+      if (!isAiming) return;
+      const p = getCanvasPos(e), cue = cueBall();
+      if (cue) aimAngle = Math.atan2(p.y - cue.y, p.x - cue.x);
+    });
+    canvas.addEventListener("pointerup", () => { isAiming = false; });
+
+    function fireShot() {
+      if (!canShoot()) return;
+      const cue = cueBall();
+      if (!cue) return;
+      const speed = (6 + powerRatio * 18) * getCue().power;
+      cue.vx = Math.cos(aimAngle) * speed;
+      cue.vy = Math.sin(aimAngle) * speed;
+      sendOnline({ type: "shot", vx: cue.vx, vy: cue.vy });
+      beginShot();
+    }
+    document.getElementById("shootBtn").addEventListener("click", fireShot);
+
+    function beginShot() { shotInProgress = true; pottedShot = []; cuePocketed = false; }
+
+    function addMission(id, n = 1) {
+      missions.forEach(m => { if (m.id === id && !m.claimed) m.progress = Math.min(m.target, m.progress + n); });
+      save();
+    }
+
+    function finishMatch(winner) {
+      matchOver = true;
+      if (winner === "p1") {
+        const reward = mode === "bot" ? DIFF[document.getElementById("diffSelect").value].reward : 280;
+        money += reward;
+        addMission("wins", 1);
+        if (mode === "bot" && document.getElementById("diffSelect").value === "hard") addMission("hardWin", 1);
+        save();
+        toast(`Qələbə! +$${reward}`);
+        updateUI(`Təbriklər! Qazandın (+$${reward}).`);
+      } else {
+        updateUI("Rəqib 8-topu saldı və matçı qazandı.");
+      }
+    }
+
+    function evaluateTurn() {
+      const cue = cueBall();
+      if (cuePocketed && cue) {
+        cue.pocketed = false; cue.x = W / 2; cue.y = H * 0.75; cue.vx = 0; cue.vy = 0;
+      }
+      const pottedIds = pottedShot.filter(id => id !== 0);
+      if (pottedIds.length > 0 && turn === "p1") addMission("pots", pottedIds.length);
+
+      if (!p1Suit) {
+        const solids = pottedIds.filter(id => id >= 1 && id <= 7);
+        const stripes = pottedIds.filter(id => id >= 9 && id <= 15);
+        if (solids.length && !stripes.length) { p1Suit = turn === "p1" ? "solid" : "stripe"; p2Suit = turn === "p1" ? "stripe" : "solid"; }
+        else if (stripes.length && !solids.length) { p1Suit = turn === "p1" ? "stripe" : "solid"; p2Suit = turn === "p1" ? "solid" : "stripe"; }
+      }
+
+      if (pottedIds.includes(8)) {
+        const suit = turn === "p1" ? p1Suit : p2Suit;
+        const left = balls.filter(b => !b.pocketed && b.id !== 0 && b.id !== 8 && (suit === "solid" ? b.id <= 7 : suit === "stripe" ? b.id >= 9 : true));
+        finishMatch(!cuePocketed && left.length === 0 ? turn : (turn === "p1" ? "p2" : "p1"));
+        return;
+      }
+
+      const suit = turn === "p1" ? p1Suit : p2Suit;
+      const valid = !cuePocketed && pottedIds.some(id => suit ? (suit === "solid" ? id <= 7 : id >= 9) : true);
+      if (valid) {
+        updateUI("Top düşdü! Eyni oyunçu davam edir.");
+      } else {
+        turn = turn === "p1" ? "p2" : "p1";
+        updateUI(cuePocketed ? "Fol! Ağ top düşdü, sıra dəyişdi." : (mode === "bot" && turn === "p2" ? "Bot nişan alır..." : "Sıra dəyişdi!"));
+        if (mode === "bot" && turn === "p2" && !matchOver) botTimer = setTimeout(botTurn, 900);
+      }
+    }
+
+    function botTurn() {
+      if (matchOver || mode !== "bot" || turn !== "p2") return;
+      const cue = cueBall(); if (!cue) return;
+      const targets = balls.filter(b => !b.pocketed && b.id !== 0 && b.id !== 8 && (p2Suit === "solid" ? b.id <= 7 : p2Suit === "stripe" ? b.id >= 9 : true));
+      const pool = targets.length ? targets : balls.filter(b => !b.pocketed && b.id === 8);
+      const t = pool[0] || balls.find(b => !b.pocketed && b.id !== 0); if (!t) return;
+      const cfg = DIFF[document.getElementById("diffSelect").value];
+      aimAngle = Math.atan2(t.y - cue.y, t.x - cue.x) + (Math.random() - 0.5) * 2 * cfg.noise;
+      const sp = (9 + Math.random() * 11) * cfg.power;
+      cue.vx = Math.cos(aimAngle) * sp; cue.vy = Math.sin(aimAngle) * sp;
+      beginShot();
+    }
+
+    function computeAim() {
+      if (!canShoot()) return null;
+      const cue = cueBall(); if (!cue) return null;
+      const c = getCue();
+      const dx = Math.cos(aimAngle), dy = Math.sin(aimAngle);
+      let bestT = c.aimRange, hit = null;
+
+      for (const b of balls) {
+        if (b.pocketed || b.id === 0) continue;
+        const ox = b.x - cue.x, oy = b.y - cue.y;
+        const proj = ox * dx + oy * dy;
+        if (proj <= 0 || proj > bestT) continue;
+        const perp = ox * ox + oy * oy - proj * proj;
+        const md = BALL_R * 2;
+        if (perp < md * md) {
+          const t = proj - Math.sqrt(md * md - perp);
+          if (t > 0 && t < bestT) { bestT = t; hit = b; }
+        }
+      }
+      const ex = cue.x + dx * bestT, ey = cue.y + dy * bestT;
+      let targetLine = null;
+      if (hit) {
+        const nx = (hit.x - ex) / (BALL_R * 2), ny = (hit.y - ey) / (BALL_R * 2);
+        targetLine = { x: hit.x, y: hit.y, tx: hit.x + nx * 240, ty: hit.y + ny * 240 };
+      }
+      return { cue, ex, ey, targetLine };
+    }
+
+    function physics(dt) {
+      const steps = 8;
+      for (let s = 0; s < steps; s++) {
+        for (const b of balls) {
+          if (b.pocketed) continue;
+          b.x += (b.vx * dt) / steps; b.y += (b.vy * dt) / steps;
+          for (const p of pockets) {
+            if (Math.hypot(b.x - p.x, b.y - p.y) < POCKET_R) {
+              b.pocketed = true; b.vx = 0; b.vy = 0;
+              pottedShot.push(b.id);
+              if (b.id === 0) cuePocketed = true;
+              playSfx("pocket");
+              for (let k = 0; k < 10; k++) {
+                const a = Math.random() * Math.PI * 2, sp = 1.5 + Math.random() * 4;
+                particles.push({ x: p.x, y: p.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, color: b.color || "#fff" });
+              }
+              break;
+            }
+          }
+          if (b.x - BALL_R < BORDER) { b.x = BORDER + BALL_R; b.vx = Math.abs(b.vx) * 0.9; playSfx("rail"); }
+          if (b.x + BALL_R > W - BORDER) { b.x = W - BORDER - BALL_R; b.vx = -Math.abs(b.vx) * 0.9; playSfx("rail"); }
+          if (b.y - BALL_R < BORDER) { b.y = BORDER + BALL_R; b.vy = Math.abs(b.vy) * 0.9; playSfx("rail"); }
+          if (b.y + BALL_R > H - BORDER) { b.y = H - BORDER - BALL_R; b.vy = -Math.abs(b.vy) * 0.9; playSfx("rail"); }
+        }
+        for (let i = 0; i < balls.length; i++) {
+          const a = balls[i]; if (a.pocketed) continue;
+          for (let j = i + 1; j < balls.length; j++) {
+            const b = balls[j]; if (b.pocketed) continue;
+            const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
+            if (d < BALL_R * 2 && d > 0) {
+              const ov = (BALL_R * 2 - d) / 2, nx = dx / d, ny = dy / d;
+              a.x -= nx * ov; a.y -= ny * ov; b.x += nx * ov; b.y += ny * ov;
+              const rel = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;
+              if (rel > 0) {
+                const imp = rel * 0.98;
+                a.vx -= imp * nx; a.vy -= imp * ny; b.vx += imp * nx; b.vy += imp * ny;
+                playSfx("ball", rel);
+              }
+            }
+          }
+        }
+      }
+      const damp = Math.pow(FRICTION_60, dt);
+      for (const b of balls) {
+        if (b.pocketed) continue;
+        b.vx *= damp; b.vy *= damp;
+        if (Math.hypot(b.vx, b.vy) < 0.07) { b.vx = 0; b.vy = 0; }
+      }
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i]; pt.x += pt.vx; pt.y += pt.vy; pt.life -= 0.04 * dt;
+        if (pt.life <= 0) particles.splice(i, 1);
+      }
+      if (shotInProgress && !ballsMoving() && !matchOver) {
+        shotInProgress = false;
+        evaluateTurn();
+      }
+    }
+
+    function drawTable() {
+      const t = getTable();
+      ctx.fillStyle = t.rail;
+      ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = t.trim;
+      ctx.lineWidth = 4;
+      ctx.strokeRect(8, 8, W - 16, H - 16);
+
+      const g = ctx.createRadialGradient(W / 2, H / 2, 40, W / 2, H / 2, H * 0.65);
+      g.addColorStop(0, t.feltA); g.addColorStop(1, t.feltB);
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.roundRect(BORDER, BORDER, W - BORDER * 2, H - BORDER * 2, 16); ctx.fill();
+
+      ctx.strokeStyle = "rgba(255,255,255,0.25)";
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(BORDER, H * 0.65); ctx.lineTo(W - BORDER, H * 0.65); ctx.stroke();
+
+      for (const p of pockets) {
+        ctx.fillStyle = "#04070d";
+        ctx.beginPath(); ctx.arc(p.x, p.y, POCKET_R, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = t.trim; ctx.lineWidth = 3; ctx.stroke();
+      }
+    }
+
+    function drawAim() {
+      const info = computeAim();
+      if (!info) return;
+      const { cue, ex, ey, targetLine } = info;
+      const c = getCue();
+
+      // White long aim line
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.moveTo(cue.x, cue.y); ctx.lineTo(ex, ey); ctx.stroke();
+
+      // Circle marker (8-Ball Pool style)
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(ex, ey, BALL_R + 2, 0, Math.PI * 2); ctx.stroke();
+
+      // Target ball trajectory + arrow
+      if (targetLine) {
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.moveTo(targetLine.x, targetLine.y); ctx.lineTo(targetLine.tx, targetLine.ty); ctx.stroke();
+        const a = Math.atan2(targetLine.ty - targetLine.y, targetLine.tx - targetLine.x);
+        ctx.beginPath();
+        ctx.moveTo(targetLine.tx, targetLine.ty);
+        ctx.lineTo(targetLine.tx - Math.cos(a - 0.5) * 14, targetLine.ty - Math.sin(a - 0.5) * 14);
+        ctx.moveTo(targetLine.tx, targetLine.ty);
+        ctx.lineTo(targetLine.tx - Math.cos(a + 0.5) * 14, targetLine.ty - Math.sin(a + 0.5) * 14);
+        ctx.stroke();
+      }
+
+      // Cue stick pulled back by powerRatio
+      const pull = 24 + powerRatio * 95;
+      ctx.strokeStyle = c.color;
+      ctx.lineWidth = 8;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(cue.x - Math.cos(aimAngle) * pull, cue.y - Math.sin(aimAngle) * pull);
+      ctx.lineTo(cue.x - Math.cos(aimAngle) * (pull + 210), cue.y - Math.sin(aimAngle) * (pull + 210));
+      ctx.stroke();
+    }
+
+    function drawBalls() {
+      for (const b of balls) {
+        if (b.pocketed) continue;
+        ctx.fillStyle = "rgba(0,0,0,0.35)";
+        ctx.beginPath(); ctx.arc(b.x + 2.5, b.y + 3.5, BALL_R, 0, Math.PI * 2); ctx.fill();
+
+        ctx.fillStyle = b.id === 0 ? "#f8fafc" : (b.stripe ? "#f8fafc" : b.color);
+        ctx.beginPath(); ctx.arc(b.x, b.y, BALL_R, 0, Math.PI * 2); ctx.fill();
+
+        if (b.stripe) {
+          ctx.save(); ctx.beginPath(); ctx.arc(b.x, b.y, BALL_R, 0, Math.PI * 2); ctx.clip();
+          ctx.fillStyle = b.color; ctx.fillRect(b.x - BALL_R, b.y - BALL_R * 0.46, BALL_R * 2, BALL_R * 0.92);
+          ctx.restore();
+        }
+        if (b.id !== 0) {
+          ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(b.x, b.y, 6, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#0f172a"; ctx.font = "bold 8px sans-serif";
+          ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.fillText(String(b.id), b.x, b.y + 0.5);
+        }
+      }
+      for (const pt of particles) {
+        ctx.globalAlpha = Math.max(0, pt.life);
+        ctx.fillStyle = pt.color; ctx.fillRect(pt.x, pt.y, 5, 5);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // Shop & Missions
+    const modalBg = document.getElementById("modalBg"), modalTitle = document.getElementById("modalTitle");
+    const modalContent = document.getElementById("modalContent"), shopTabs = document.getElementById("shopTabs");
+    let tab = "tables";
+
+    function renderShop() {
+      modalTitle.textContent = "Mağaza"; shopTabs.style.display = "flex"; modalContent.innerHTML = "";
+      const list = tab === "tables" ? TABLES : CUES;
+      const owned = tab === "tables" ? ownedTables : ownedCues;
+      const sel = tab === "tables" ? selTable : selCue;
+      list.forEach(item => {
+        const isOwned = owned.includes(item.id), isSel = sel === item.id;
+        const card = document.createElement("div");
+        card.className = "card" + (isSel ? " active" : "");
+        const bg = tab === "tables" ? `linear-gradient(135deg,${item.feltA},${item.feltB})` : item.color;
+        const meta = tab === "tables" ? `Qiymət: ${item.price === 0 ? "Pulsuz" : "$" + item.price}` : `Güc: x${item.power.toFixed(2)} | Qiymət: ${item.price === 0 ? "Pulsuz" : "$" + item.price}`;
+        card.innerHTML = `<div style="display:flex;gap:10px;align-items:center;"><div class="swatch" style="background:${bg}"></div><div><strong>${item.name}</strong><div class="meta">${meta}</div></div></div><button class="${isSel ? "" : "primary"}">${isSel ? "Seçilib" : isOwned ? "Seç" : "Al ($" + item.price + ")"}</button>`;
+        card.querySelector("button").addEventListener("click", () => {
+          if (isOwned) { if (tab === "tables") selTable = item.id; else selCue = item.id; save(); updateUI(); renderShop(); }
+          else if (money >= item.price) { money -= item.price; owned.push(item.id); if (tab === "tables") selTable = item.id; else selCue = item.id; save(); updateUI(); renderShop(); toast(item.name + " alındı!"); }
+          else toast("Pul çatmır!");
+        });
+        modalContent.appendChild(card);
+      });
+    }
+
+    function renderMissions() {
+      modalTitle.textContent = "Missiyalar"; shopTabs.style.display = "none"; modalContent.innerHTML = "";
+      missions.forEach(m => {
+        const pct = Math.min(100, Math.round((m.progress / m.target) * 100));
+        const done = m.progress >= m.target;
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `<div><strong>${m.title}</strong><div class="meta">${m.progress}/${m.target} | Mükafat: $${m.reward}</div><div class="progress-wrap"><div class="progress-fill" style="width:${pct}%"></div></div></div><button class="${done && !m.claimed ? "primary" : ""}" ${!done || m.claimed ? "disabled" : ""}>${m.claimed ? "Alındı" : done ? "Al" : "Davam"}</button>`;
+        card.querySelector("button").addEventListener("click", () => {
+          if (!done || m.claimed) return;
+          m.claimed = true; money += m.reward; save(); updateUI(); renderMissions(); toast(`+$${m.reward}`);
+        });
+        modalContent.appendChild(card);
+      });
+    }
+
+    document.getElementById("modeSelect").addEventListener("change", e => {
+      mode = e.target.value;
+      const on = mode === "online";
+      ["roomCode", "createRoomBtn", "copyRoomBtn"].forEach(id => document.getElementById(id).style.display = on ? "inline-block" : "none");
+      onlineBadge.textContent = on ? "Otaq: " + normCode(roomInput.value) : "Lokal";
+      if (on) setupOnline(true);
+      rackBalls(false);
+    });
+    document.getElementById("createRoomBtn").addEventListener("click", () => {
+      roomInput.value = Math.random().toString(36).slice(2, 8).toUpperCase();
+      setupOnline(true);
+      toast("Yeni otaq quruldu: " + roomInput.value);
+    });
+    document.getElementById("copyRoomBtn").addEventListener("click", () => {
+      const code = normCode(roomInput.value);
+      const url = `${location.origin}${location.pathname}?room=${code}`;
+      navigator.clipboard?.writeText(url);
+      toast("Otaq linki kopyalandı!");
+    });
+    document.getElementById("soundBtn").addEventListener("click", e => { soundOn = !soundOn; e.target.textContent = "Səs: " + (soundOn ? "Açıq" : "Bağlı"); });
+    document.getElementById("shopBtn").addEventListener("click", () => { tab = "tables"; renderShop(); modalBg.classList.add("open"); });
+    document.getElementById("missionsBtn").addEventListener("click", () => { renderMissions(); modalBg.classList.add("open"); });
+    document.getElementById("closeModal").addEventListener("click", () => modalBg.classList.remove("open"));
+    shopTabs.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+      shopTabs.querySelectorAll("button").forEach(x => x.classList.remove("active"));
+      b.classList.add("active"); tab = b.dataset.tab; renderShop();
+    }));
+    document.getElementById("restartBtn").addEventListener("click", () => rackBalls(true));
+
+    // URL ?room= support
+    const qpRoom = new URLSearchParams(location.search).get("room");
+    if (qpRoom) {
+      roomInput.value = normCode(qpRoom);
+      document.getElementById("modeSelect").value = "online";
+      mode = "online";
+      ["roomCode", "createRoomBtn", "copyRoomBtn"].forEach(id => document.getElementById(id).style.display = "inline-block");
+      setupOnline(false);
+    }
+
+    let last = performance.now();
+    function loop(now) {
+      const dt = Math.min(2.2, (now - last) / (1000 / 60));
+      last = now;
+      physics(dt);
+      drawTable();
+      drawAim();
+      drawBalls();
+      requestAnimationFrame(loop);
+    }
+    rackBalls(false);
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
